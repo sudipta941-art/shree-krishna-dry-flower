@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shree Krishna Dry Flower</title>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #fdf6f6; margin:0; }
+    h1 { background: #ff6f91; color: white; padding: 15px; margin: 0; }
+    .flower { border:1px solid #ddd; padding:10px; margin:10px; display:inline-block; width:220px; border-radius:10px; background:white; box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+    .flower img { width:200px; border-radius:10px; }
+    #adminPanel { margin:20px; padding:20px; border:2px dashed #999; display:none; background:#fff3f3; border-radius:10px; }
+    button { padding:10px 20px; margin-top:10px; background:#ff6f91; color:white; border:none; border-radius:5px; cursor:pointer; }
+    button:hover { background:#ff406f; }
+    input { padding:8px; margin:5px 0; width:200px; }
+  </style>
+</head>
+<body>
+
+  <h1>🌸 Shree Krishna Dry Flower 🌸</h1>
+
+  <!-- User Section -->
+  <h2>Available Flowers</h2>
+  <div id="flowerGallery"></div>
+
+  <hr>
+
+  <!-- Admin Login -->
+  <h2>Admin Login</h2>
+  <input type="password" id="adminPass" placeholder="Enter Admin Password">
+  <button id="loginBtn">Login</button>
+
+  <!-- Admin Panel -->
+  <div id="adminPanel">
+    <h2>🌼 Admin Panel - Upload Flower</h2>
+    <input type="file" id="fileInput" accept="image/*"><br>
+    <input type="number" id="priceInput" placeholder="Enter price"><br>
+    <button id="uploadBtn">Upload</button>
+    <p id="status"></p>
+  </div>
+
+  <script>
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyBug0hv79-F07tW7u9iNDtx-bdIXroSXVc",
+      authDomain: "shree-krishna-dry-flower.firebaseapp.com",
+      databaseURL: "https://shree-krishna-dry-flower-default-rtdb.firebaseio.com",
+      projectId: "shree-krishna-dry-flower",
+      storageBucket: "shree-krishna-dry-flower.firebasestorage.app",
+      messagingSenderId: "541680378283",
+      appId: "1:541680378283:web:4f64a9bddf0b72610cf2ee",
+      measurementId: "G-4HJT2JM8TJ"
+    };
+
+    // Initialize Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Display Flowers to Users
+    db.ref("flowers").on("value", (snapshot) => {
+      let flowers = snapshot.val();
+      let container = document.getElementById("flowerGallery");
+      container.innerHTML = "";
+      for (let id in flowers) {
+        let flower = flowers[id];
+        container.innerHTML += `
+          <div class="flower">
+            <img src="${flower.image}" /><br>
+            <b>Price: ₹${flower.price}</b><br><br>
+            <a href="https://wa.me/91XXXXXXXXXX?text=I want to buy this flower (Price: ₹${flower.price})" target="_blank">
+              <button>Buy on WhatsApp</button>
+            </a>
+          </div>
+        `;
+      }
+    });
+
+    // Admin Password
+    const ADMIN_PASSWORD = "12345";
+
+    // EventListener for Login button
+    document.addEventListener("DOMContentLoaded", function() {
+      document.getElementById("loginBtn").addEventListener("click", function() {
+        let pass = document.getElementById("adminPass").value;
+        if(pass === ADMIN_PASSWORD){
+          document.getElementById("adminPanel").style.display = "block";
+          alert("✅ Admin Access Granted!");
+        } else {
+          alert("❌ Wrong Password!");
+        }
+      });
+
+      // Upload Button
+      document.getElementById("uploadBtn").addEventListener("click", async function() {
+        let file = document.getElementById("fileInput").files[0];
+        let price = document.getElementById("priceInput").value;
+
+        if(!file || !price){
+          alert("Please select an image and enter a price!");
+          return;
+        }
+
+        document.getElementById("status").innerText = "⏳ Uploading...";
+
+        const imgbbApiKey = "e362f527545bba7fd36ee1911f3dc03b";
+        let formData = new FormData();
+        formData.append("image", file);
+
+        try{
+          let res = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbApiKey}`, {
+            method:"POST",
+            body: formData
+          });
+
+          let data = await res.json();
+          let imageUrl = data.data.url;
+
+          db.ref("flowers").push({
+            image: imageUrl,
+            price: price
+          });
+
+          document.getElementById("status").innerText = "✅ Upload Complete!";
+        } catch(err){
+          document.getElementById("status").innerText = "❌ Upload Failed!";
+          console.error(err);
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
